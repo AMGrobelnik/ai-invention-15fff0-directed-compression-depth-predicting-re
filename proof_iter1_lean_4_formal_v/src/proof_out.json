@@ -1,0 +1,73 @@
+{
+  "proof_successful": true,
+  "verified": true,
+  "lean_code": "/-\n  DCD Core Properties: Formal Verification in Lean 4\n  Three properties: Sequential Contraction Loss, DCD Monotonicity, Jacobian Decay Bound\n-/\nimport Mathlib.Tactic\nimport Mathlib.Analysis.SpecialFunctions.Log.Basic\nimport Mathlib.Data.Real.Sqrt\nimport Mathlib.Algebra.Order.BigOperators.GroupWithZero.List\n\nopen Real List\n\n/-! ## Helper Lemmas -/\n\n/-- Product of a list of positive reals is positive -/\nlemma list_prod_pos_of_pos (l : List \u211d) (hpos : \u2200 x \u2208 l, (0 : \u211d) < x) :\n    0 < l.prod :=\n  List.prod_pos hpos\n\n/-- Product of a nonempty list of reals in (0,1) is strictly less than 1 -/\nlemma list_prod_lt_one (l : List \u211d) (hpos : \u2200 x \u2208 l, (0 : \u211d) < x)\n    (hlt1 : \u2200 x \u2208 l, x < 1) (hne : l \u2260 []) :\n    l.prod < 1 := by\n  induction l with\n  | nil => contradiction\n  | cons a t ih =>\n    simp only [List.prod_cons]\n    by_cases ht : t = []\n    \u00b7 subst ht\n      simp only [List.prod_nil, mul_one]\n      exact hlt1 a (List.mem_cons_self a [])\n    \u00b7 have ha_pos : 0 < a := hpos a (List.mem_cons_self a t)\n      have ha_lt1 : a < 1 := hlt1 a (List.mem_cons_self a t)\n      have ht_pos : \u2200 x \u2208 t, 0 < x := fun x hx => hpos x (List.mem_cons_of_mem a hx)\n      have ht_lt1 : \u2200 x \u2208 t, x < 1 := fun x hx => hlt1 x (List.mem_cons_of_mem a hx)\n      have ht_prod_lt1 : t.prod < 1 := ih ht_pos ht_lt1 ht\n      calc a * t.prod < a * 1 := mul_lt_mul_of_pos_left ht_prod_lt1 ha_pos\n        _ = a := mul_one a\n        _ < 1 := ha_lt1\n\n/-- Product of (0,1)-list with length \u2265 2 is less than every element in the list.\n    This is the key lemma for sequential contraction loss. -/\nlemma list_prod_lt_mem (l : List \u211d) (hpos : \u2200 x \u2208 l, (0 : \u211d) < x)\n    (hlt1 : \u2200 x \u2208 l, x < 1) (hlen : 2 \u2264 l.length)\n    (a : \u211d) (ha : a \u2208 l) :\n    l.prod < a := by\n  obtain \u27e8s, t, rfl\u27e9 := List.append_of_mem ha\n  have ha_pos : 0 < a := hpos a (by simp)\n  have hs_pos : \u2200 x \u2208 s, 0 < x := fun x hx => hpos x (by simp [hx])\n  have ht_pos : \u2200 x \u2208 t, 0 < x := fun x hx => hpos x (by simp [hx])\n  have hs_lt1 : \u2200 x \u2208 s, x < 1 := fun x hx => hlt1 x (by simp [hx])\n  have ht_lt1 : \u2200 x \u2208 t, x < 1 := fun x hx => hlt1 x (by simp [hx])\n  have hst_ne : s ++ t \u2260 [] := by\n    intro h\n    simp at h\n    obtain \u27e8rfl, rfl\u27e9 := h\n    simp at hlen\n  have hst_pos : \u2200 x \u2208 s ++ t, 0 < x := by\n    intro x hx; rw [List.mem_append] at hx\n    rcases hx with hx | hx\n    \u00b7 exact hs_pos x hx\n    \u00b7 exact ht_pos x hx\n  have hst_lt1 : \u2200 x \u2208 s ++ t, x < 1 := by\n    intro x hx; rw [List.mem_append] at hx\n    rcases hx with hx | hx\n    \u00b7 exact hs_lt1 x hx\n    \u00b7 exact ht_lt1 x hx\n  have hst_prod_lt1 : (s ++ t).prod < 1 := list_prod_lt_one _ hst_pos hst_lt1 hst_ne\n  rw [List.prod_append, List.prod_cons]\n  have key : s.prod * (a * t.prod) = a * (s.prod * t.prod) := by ring\n  rw [key, \u2190 List.prod_append]\n  exact mul_lt_of_lt_one_right ha_pos hst_prod_lt1\n\n/-! ## Property 1: Sequential Contraction Loss -/\n\n/-- The product of contractions in (0,1) with at least two factors is strictly\n    less than any individual contraction factor. This is the core mathematical\n    reason why cascading compressions lose more information. -/\ntheorem sequential_contraction_loss (l : List \u211d)\n    (hpos : \u2200 x \u2208 l, (0 : \u211d) < x) (hlt1 : \u2200 x \u2208 l, x < 1) (hlen : 2 \u2264 l.length) :\n    \u2200 a \u2208 l, l.prod < a :=\n  fun a ha => list_prod_lt_mem l hpos hlt1 hlen a ha\n\n/-! ## Property 2: DCD Monotonicity -/\n\n/-- Appending a compression stage with condition number \u03ba > 1 strictly increases\n    the DCD value (sum of logs). This ensures DCD is a well-ordered difficulty metric. -/\ntheorem dcd_monotonicity (kappas : List \u211d) (\u03ba : \u211d) (h\u03ba : 1 < \u03ba) :\n    (kappas.map Real.log).sum < ((kappas ++ [\u03ba]).map Real.log).sum := by\n  simp only [List.map_append, List.map_cons, List.map_nil,\n             List.sum_append, List.sum_cons, List.sum_nil, add_zero]\n  linarith [Real.log_pos h\u03ba]\n\n/-! ## Property 3: Jacobian Decay Bound -/\n\n/-- For \u03ba > 1, we have 1 < \u221a\u03ba -/\nlemma one_lt_sqrt_of_one_lt (\u03ba : \u211d) (h\u03ba : 1 < \u03ba) : 1 < Real.sqrt \u03ba := by\n  rw [show (1 : \u211d) = Real.sqrt 1 from Real.sqrt_one.symm]\n  exact Real.sqrt_lt_sqrt (by norm_num) h\u03ba\n\n/-- For \u03ba > 1, 1/\u221a\u03ba is in (0,1) -/\nlemma inv_sqrt_pos_lt_one (\u03ba : \u211d) (h\u03ba : 1 < \u03ba) :\n    0 < 1 / Real.sqrt \u03ba \u2227 1 / Real.sqrt \u03ba < 1 := by\n  refine \u27e8by positivity, ?_\u27e9\n  rw [div_lt_one (Real.sqrt_pos_of_pos (by linarith))]\n  exact one_lt_sqrt_of_one_lt \u03ba h\u03ba\n\n/-- The Jacobian decay product \u220f(1/\u221a\u03ba_i) is strictly less than 1\n    for any nonempty list of condition numbers > 1. -/\ntheorem jacobian_decay_lt_one (kappas : List \u211d)\n    (h\u03ba : \u2200 \u03ba \u2208 kappas, 1 < \u03ba) (hne : kappas \u2260 []) :\n    (kappas.map (fun \u03ba => 1 / Real.sqrt \u03ba)).prod < 1 := by\n  apply list_prod_lt_one\n  \u00b7 intro x hx\n    rw [List.mem_map] at hx\n    obtain \u27e8\u03ba', h\u03ba', rfl\u27e9 := hx\n    exact (inv_sqrt_pos_lt_one \u03ba' (h\u03ba \u03ba' h\u03ba')).1\n  \u00b7 intro x hx\n    rw [List.mem_map] at hx\n    obtain \u27e8\u03ba', h\u03ba', rfl\u27e9 := hx\n    exact (inv_sqrt_pos_lt_one \u03ba' (h\u03ba \u03ba' h\u03ba')).2\n  \u00b7 intro h; simp at h; exact hne h\n\n/-- Appending another condition number \u03ba > 1 makes the Jacobian decay product\n    strictly smaller \u2014 signal degradation increases with path length. -/\ntheorem jacobian_decay_decreasing (kappas : List \u211d) (\u03ba : \u211d)\n    (h\u03bas : \u2200 \u03ba' \u2208 kappas, 1 < \u03ba') (h\u03ba : 1 < \u03ba) (_hne : kappas \u2260 []) :\n    (((kappas ++ [\u03ba]).map (fun \u03ba => 1 / Real.sqrt \u03ba)).prod) <\n    ((kappas.map (fun \u03ba => 1 / Real.sqrt \u03ba)).prod) := by\n  simp only [List.map_append, List.map_cons, List.map_nil,\n             List.prod_append, List.prod_cons, List.prod_nil, mul_one]\n  have hprod_pos : 0 < (kappas.map (fun \u03ba => 1 / Real.sqrt \u03ba)).prod := by\n    apply List.prod_pos\n    intro x hx\n    rw [List.mem_map] at hx\n    obtain \u27e8\u03ba', h\u03ba', rfl\u27e9 := hx\n    exact (inv_sqrt_pos_lt_one \u03ba' (h\u03bas \u03ba' h\u03ba')).1\n  exact mul_lt_of_lt_one_right hprod_pos (inv_sqrt_pos_lt_one \u03ba h\u03ba).2",
+  "proof_explanation": "We formally verify three core mathematical properties of the Dimensional Compression Depth (DCD) framework in Lean 4 with Mathlib.\n\n**Proof Strategy Overview:**\n\nThe proof is structured around a hierarchy of helper lemmas building up to three main theorems:\n\n1. **Sequential Contraction Loss** (Property 1): We prove that for a list of reals in (0,1) with at least 2 elements, the product is strictly less than every element. The proof uses List.append_of_mem to decompose l = s ++ [a] ++ t, then shows l.prod = a * (s ++ t).prod where (s ++ t).prod < 1 (by list_prod_lt_one), so l.prod < a. The key helper lemma list_prod_lt_one uses structural induction on the list with a calc chain: a * t.prod < a * 1 = a < 1.\n\n2. **DCD Monotonicity** (Property 2): Direct proof using simp to normalize (kappas ++ [\u03ba]).map log).sum into (kappas.map log).sum + log \u03ba, then linarith with Real.log_pos to conclude the sum increases.\n\n3. **Jacobian Decay Bound** (Property 3): We first prove one_lt_sqrt_of_one_lt (\u03ba > 1 implies \u221a\u03ba > 1) by rewriting 1 = \u221a1 and applying Real.sqrt_lt_sqrt. Then inv_sqrt_pos_lt_one shows 1/\u221a\u03ba \u2208 (0,1). The decay < 1 theorem delegates to list_prod_lt_one by showing all mapped values are in (0,1). The decreasing theorem uses mul_lt_of_lt_one_right.\n\n**Key Tactics:** induction, simp, ring, linarith, positivity, norm_num, calc blocks, by_cases, rcases.",
+  "lemmas": [
+    {
+      "name": "list_prod_pos_of_pos",
+      "statement": "lemma list_prod_pos_of_pos (l : List \u211d) (hpos : \u2200 x \u2208 l, (0 : \u211d) < x) : 0 < l.prod",
+      "compiler_out": "{\"success\": true, \"verified\": true, \"has_sorries\": false}",
+      "is_compiler_verified": true,
+      "tactic": "exact (List.prod_pos)"
+    },
+    {
+      "name": "list_prod_lt_one",
+      "statement": "lemma list_prod_lt_one (l : List \u211d) (hpos : \u2200 x \u2208 l, (0 : \u211d) < x) (hlt1 : \u2200 x \u2208 l, x < 1) (hne : l \u2260 []) : l.prod < 1",
+      "compiler_out": "{\"success\": true, \"verified\": true, \"has_sorries\": false}",
+      "is_compiler_verified": true,
+      "tactic": "induction + by_cases + calc (mul_lt_mul_of_pos_left, mul_one)"
+    },
+    {
+      "name": "list_prod_lt_mem",
+      "statement": "lemma list_prod_lt_mem (l : List \u211d) (hpos : \u2200 x \u2208 l, (0 : \u211d) < x) (hlt1 : \u2200 x \u2208 l, x < 1) (hlen : 2 \u2264 l.length) (a : \u211d) (ha : a \u2208 l) : l.prod < a",
+      "compiler_out": "{\"success\": true, \"verified\": true, \"has_sorries\": false}",
+      "is_compiler_verified": true,
+      "tactic": "List.append_of_mem decomposition + ring + mul_lt_of_lt_one_right"
+    },
+    {
+      "name": "sequential_contraction_loss",
+      "statement": "theorem sequential_contraction_loss (l : List \u211d) (hpos : \u2200 x \u2208 l, (0 : \u211d) < x) (hlt1 : \u2200 x \u2208 l, x < 1) (hlen : 2 \u2264 l.length) : \u2200 a \u2208 l, l.prod < a",
+      "compiler_out": "{\"success\": true, \"verified\": true, \"has_sorries\": false}",
+      "is_compiler_verified": true,
+      "tactic": "direct application of list_prod_lt_mem"
+    },
+    {
+      "name": "dcd_monotonicity",
+      "statement": "theorem dcd_monotonicity (kappas : List \u211d) (\u03ba : \u211d) (h\u03ba : 1 < \u03ba) : (kappas.map Real.log).sum < ((kappas ++ [\u03ba]).map Real.log).sum",
+      "compiler_out": "{\"success\": true, \"verified\": true, \"has_sorries\": false}",
+      "is_compiler_verified": true,
+      "tactic": "simp + linarith [Real.log_pos]"
+    },
+    {
+      "name": "one_lt_sqrt_of_one_lt",
+      "statement": "lemma one_lt_sqrt_of_one_lt (\u03ba : \u211d) (h\u03ba : 1 < \u03ba) : 1 < Real.sqrt \u03ba",
+      "compiler_out": "{\"success\": true, \"verified\": true, \"has_sorries\": false}",
+      "is_compiler_verified": true,
+      "tactic": "rw [Real.sqrt_one.symm] + Real.sqrt_lt_sqrt"
+    },
+    {
+      "name": "inv_sqrt_pos_lt_one",
+      "statement": "lemma inv_sqrt_pos_lt_one (\u03ba : \u211d) (h\u03ba : 1 < \u03ba) : 0 < 1 / Real.sqrt \u03ba \u2227 1 / Real.sqrt \u03ba < 1",
+      "compiler_out": "{\"success\": true, \"verified\": true, \"has_sorries\": false}",
+      "is_compiler_verified": true,
+      "tactic": "positivity + div_lt_one + one_lt_sqrt_of_one_lt"
+    },
+    {
+      "name": "jacobian_decay_lt_one",
+      "statement": "theorem jacobian_decay_lt_one (kappas : List \u211d) (h\u03ba : \u2200 \u03ba \u2208 kappas, 1 < \u03ba) (hne : kappas \u2260 []) : (kappas.map (fun \u03ba => 1 / Real.sqrt \u03ba)).prod < 1",
+      "compiler_out": "{\"success\": true, \"verified\": true, \"has_sorries\": false}",
+      "is_compiler_verified": true,
+      "tactic": "list_prod_lt_one + inv_sqrt_pos_lt_one"
+    },
+    {
+      "name": "jacobian_decay_decreasing",
+      "statement": "theorem jacobian_decay_decreasing (kappas : List \u211d) (\u03ba : \u211d) (h\u03bas : \u2200 \u03ba' \u2208 kappas, 1 < \u03ba') (h\u03ba : 1 < \u03ba) (_hne : kappas \u2260 []) : (((kappas ++ [\u03ba]).map (fun \u03ba => 1 / Real.sqrt \u03ba)).prod) < ((kappas.map (fun \u03ba => 1 / Real.sqrt \u03ba)).prod)",
+      "compiler_out": "{\"success\": true, \"verified\": true, \"has_sorries\": false}",
+      "is_compiler_verified": true,
+      "tactic": "simp + mul_lt_of_lt_one_right + inv_sqrt_pos_lt_one"
+    }
+  ],
+  "approaches_tried": [],
+  "error_messages": []
+}

@@ -1,0 +1,63 @@
+{
+  "datasets": [
+    {
+      "dataset": "relbench_dcd_features",
+      "examples": [
+        {
+          "input": "{\"database\": \"rel-amazon\", \"target_table\": \"product\", \"task_name\": \"item-churn\", \"task_type\": \"classification\", \"metric\": \"AUROC\", \"num_tables\": 3, \"num_reachable_tables\": 2, \"num_edges_schema\": 2, \"n...",
+          "output": "{\"lightgbm_score\": 62.54, \"gnn_baseline_score\": 82.81, \"relgnn_score\": 82.93, \"metric\": \"AUROC\", \"higher_is_better\": true, \"difficulty_gap_relgnn_vs_lgbm\": 0.326031, \"difficulty_gap_gnn_vs_lgbm\": 0.32...",
+          "metadata_fold": 0,
+          "metadata_task_type": "classification",
+          "metadata_database": "rel-amazon",
+          "metadata_task_name": "item-churn",
+          "metadata_target_table": "product",
+          "metadata_metric": "AUROC",
+          "metadata_dcd_max": 3.1099,
+          "metadata_spectral_gap": 1.0,
+          "metadata_difficulty_gap": 0.326031,
+          "metadata_feature_names": [
+            "database",
+            "target_table",
+            "task_name"
+          ]
+        },
+        {
+          "input": "{\"database\": \"rel-amazon\", \"target_table\": \"product\", \"task_name\": \"item-ltv\", \"task_type\": \"regression\", \"metric\": \"MAE\", \"num_tables\": 3, \"num_reachable_tables\": 2, \"num_edges_schema\": 2, \"num_bridg...",
+          "output": "{\"lightgbm_score\": 60.569, \"gnn_baseline_score\": 50.053, \"relgnn_score\": 48.767, \"metric\": \"MAE\", \"higher_is_better\": false, \"difficulty_gap_relgnn_vs_lgbm\": 0.194852, \"difficulty_gap_gnn_vs_lgbm\": 0....",
+          "metadata_fold": 0,
+          "metadata_task_type": "regression",
+          "metadata_database": "rel-amazon",
+          "metadata_task_name": "item-ltv",
+          "metadata_target_table": "product",
+          "metadata_metric": "MAE",
+          "metadata_dcd_max": 3.1099,
+          "metadata_spectral_gap": 1.0,
+          "metadata_difficulty_gap": 0.194852,
+          "metadata_feature_names": [
+            "database",
+            "target_table",
+            "task_name"
+          ]
+        },
+        {
+          "input": "{\"database\": \"rel-amazon\", \"target_table\": \"customer\", \"task_name\": \"user-churn\", \"task_type\": \"classification\", \"metric\": \"AUROC\", \"num_tables\": 3, \"num_reachable_tables\": 2, \"num_edges_schema\": 2, \"...",
+          "output": "{\"lightgbm_score\": 62.22, \"gnn_baseline_score\": 70.42, \"relgnn_score\": 70.99, \"metric\": \"AUROC\", \"higher_is_better\": true, \"difficulty_gap_relgnn_vs_lgbm\": 0.140951, \"difficulty_gap_gnn_vs_lgbm\": 0.13...",
+          "metadata_fold": 0,
+          "metadata_task_type": "classification",
+          "metadata_database": "rel-amazon",
+          "metadata_task_name": "user-churn",
+          "metadata_target_table": "customer",
+          "metadata_metric": "AUROC",
+          "metadata_dcd_max": 1.1832,
+          "metadata_spectral_gap": 1.0,
+          "metadata_difficulty_gap": 0.140951,
+          "metadata_feature_names": [
+            "database",
+            "target_table",
+            "task_name"
+          ]
+        }
+      ]
+    }
+  ]
+}

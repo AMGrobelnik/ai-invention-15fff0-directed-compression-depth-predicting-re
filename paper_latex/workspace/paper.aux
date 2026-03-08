@@ -1,0 +1,148 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyperFirstAtBeginDocument{\AtBeginDocument}
+\HyperFirstAtBeginDocument{\ifx\hyper@anchor\@undefined
+\global\let\oldnewlabel\newlabel
+\gdef\newlabel#1#2{\newlabelxx{#1}#2}
+\gdef\newlabelxx#1#2#3#4#5#6{\oldnewlabel{#1}{{#2}{#3}}}
+\AtEndDocument{\ifx\hyper@anchor\@undefined
+\let\newlabel\oldnewlabel
+\fi}
+\fi}
+\global\let\hyper@last\relax 
+\gdef\HyperFirstAtBeginDocument#1{#1}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\bibstyle{plainnat}
+\citation{Robinson2024,Dwivedi2025b}
+\citation{Robinson2024,Chen2025,Dwivedi2025b}
+\citation{Robinson2024}
+\citation{Chen2025}
+\citation{Chen2025}
+\citation{Banerjee2022,Alon2021}
+\citation{Topping2022,Alon2021,Akansha2023,Black2023}
+\providecommand \oddpage@label [2]{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
+\citation{Chen2025}
+\citation{You2025}
+\citation{Corso2020}
+\citation{Robinson2024,Dwivedi2025b}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Summary of Contributions}{2}{subsection.1.1}\protected@file@percent }
+\citation{Gilmer2017}
+\citation{Gilmer2017,Hamilton2017,Kipf2017,Xu2019}
+\citation{Robinson2024,Chen2025,Velickovic2018}
+\citation{Chen2025}
+\citation{Dwivedi2025a}
+\citation{Alon2021}
+\citation{Topping2022,Alon2021,Black2023}
+\citation{Topping2022}
+\citation{Black2023}
+\citation{Banerjee2022}
+\citation{Banerjee2022}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Preliminaries}{3}{section.2}\protected@file@percent }
+\newlabel{sec:prelim}{{2}{3}{Preliminaries}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Relational Entity Graphs}{3}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Message Passing on Relational Graphs}{3}{subsection.2.2}\protected@file@percent }
+\newlabel{eq:mpnn}{{1}{3}{Message Passing on Relational Graphs}{equation.2.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Over-Squashing and the Data Processing Inequality}{3}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Directed Compression Depth}{3}{section.3}\protected@file@percent }
+\newlabel{sec:dcd}{{3}{3}{Directed Compression Depth}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Definition}{3}{subsection.3.1}\protected@file@percent }
+\citation{Corso2020}
+\citation{Banerjee2022}
+\citation{You2025}
+\citation{Banerjee2022}
+\@writefile{toc}{\contentsline {paragraph}{Compression stage.}{4}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Expansion stage.}{4}{section*.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Conceptual overview of Directed Compression Depth (DCD). Each FK boundary acts as a directed information channel with asymmetric behavior: the many-to-one direction (child$\rightarrow $parent) performs lossy compression via aggregation, while the one-to-many direction (parent$\rightarrow $child) performs lossless broadcasting. DCD sums $\log \kappa _e$ for compression-direction edges along the join path from source to target tables.}}{4}{figure.1}\protected@file@percent }
+\newlabel{fig:concept}{{1}{4}{Conceptual overview of Directed Compression Depth (DCD). Each FK boundary acts as a directed information channel with asymmetric behavior: the many-to-one direction (child$\rightarrow $parent) performs lossy compression via aggregation, while the one-to-many direction (parent$\rightarrow $child) performs lossless broadcasting. DCD sums $\log \kappa _e$ for compression-direction edges along the join path from source to target tables}{figure.1}{}}
+\@writefile{toc}{\contentsline {paragraph}{Definition 1 (Directed Compression Depth).}{4}{section*.3}\protected@file@percent }
+\newlabel{eq:dcd}{{2}{4}{Definition 1 (Directed Compression Depth)}{equation.3.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Computation on Schema Graphs}{5}{subsection.3.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces DCD computation on rel-amazon (left) and rel-f1 (right). In rel-amazon, the same 3-table schema yields different DCD values depending on the target: $\mathrm  {DCD}_{\max } = 3.11$ for product versus $1.18$ for customer, due to the asymmetric FK cardinalities ($\kappa = 22.4$ vs.\ $\kappa = 3.3$). Undirected metrics assign identical values to both targets. In rel-f1, the critical path from constructor\_standings to drivers traverses two compression stages through junction-like tables, yielding $\mathrm  {DCD}_{\max } = 5.87$.}}{5}{figure.2}\protected@file@percent }
+\newlabel{fig:computation}{{2}{5}{DCD computation on rel-amazon (left) and rel-f1 (right). In rel-amazon, the same 3-table schema yields different DCD values depending on the target: $\mathrm {DCD}_{\max } = 3.11$ for product versus $1.18$ for customer, due to the asymmetric FK cardinalities ($\kappa = 22.4$ vs.\ $\kappa = 3.3$). Undirected metrics assign identical values to both targets. In rel-f1, the critical path from constructor\_standings to drivers traverses two compression stages through junction-like tables, yielding $\mathrm {DCD}_{\max } = 5.87$}{figure.2}{}}
+\citation{Robinson2024}
+\citation{Robinson2024}
+\citation{Chen2025}
+\citation{Chen2025}
+\citation{Robinson2024}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Formal Properties}{6}{subsection.3.3}\protected@file@percent }
+\newlabel{sec:formal}{{3.3}{6}{Formal Properties}{subsection.3.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Theorem 1 (Sequential Contraction Loss).}{6}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Theorem 2 (DCD Monotonicity).}{6}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Theorem 3 (Jacobian Decay Bound).}{6}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Empirical Analysis}{6}{section.4}\protected@file@percent }
+\newlabel{sec:empirical}{{4}{6}{Empirical Analysis}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Meta-Dataset Construction}{6}{subsection.4.1}\protected@file@percent }
+\citation{Topping2022}
+\citation{Chen2025}
+\citation{Chen2025}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Database characteristics and DCD ranges across the 7 RelBench databases.}}{7}{table.1}\protected@file@percent }
+\newlabel{tab:databases}{{1}{7}{Database characteristics and DCD ranges across the 7 RelBench databases}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Correlation with Task Difficulty}{7}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Comparison with Undirected Metrics}{7}{subsection.4.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Scatter plot of $\mathrm  {DCD}_{\max }$ versus RelGNN improvement over baseline GNN for 21 non-recommendation RelBench tasks. Each point represents one task, colored by database. The Spearman rank correlation is $\rho = 0.48$ ($p = 0.028$), indicating a statistically significant positive association between schema-level compression depth and the benefit of architecture-aware information routing.}}{8}{figure.3}\protected@file@percent }
+\newlabel{fig:scatter}{{3}{8}{Scatter plot of $\mathrm {DCD}_{\max }$ versus RelGNN improvement over baseline GNN for 21 non-recommendation RelBench tasks. Each point represents one task, colored by database. The Spearman rank correlation is $\rho = 0.48$ ($p = 0.028$), indicating a statistically significant positive association between schema-level compression depth and the benefit of architecture-aware information routing}{figure.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Spearman correlations of six schema-level metrics with RelGNN improvement over baseline GNN ($N = 21$ non-recommendation tasks).}}{8}{table.2}\protected@file@percent }
+\newlabel{tab:correlations}{{2}{8}{Spearman correlations of six schema-level metrics with RelGNN improvement over baseline GNN ($N = 21$ non-recommendation tasks)}{table.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Comparison of Spearman rank correlations between six schema-level metrics and RelGNN improvement over baseline GNN ($N = 21$ non-recommendation tasks). $\mathrm  {DCD}_{\max }$ is the only metric achieving statistical significance ($p < 0.05$), outperforming the best undirected metric (path length) by $2.2\times $ in correlation strength.}}{9}{figure.4}\protected@file@percent }
+\newlabel{fig:barchart}{{4}{9}{Comparison of Spearman rank correlations between six schema-level metrics and RelGNN improvement over baseline GNN ($N = 21$ non-recommendation tasks). $\mathrm {DCD}_{\max }$ is the only metric achieving statistical significance ($p < 0.05$), outperforming the best undirected metric (path length) by $2.2\times $ in correlation strength}{figure.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Case Studies}{9}{subsection.4.4}\protected@file@percent }
+\newlabel{sec:case_studies}{{4.4}{9}{Case Studies}{subsection.4.4}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.4.1}Directionality Asymmetry}{9}{subsubsection.4.4.1}\protected@file@percent }
+\citation{Chen2025}
+\citation{Alon2021}
+\citation{Topping2022}
+\citation{Black2023}
+\citation{Banerjee2022}
+\citation{Akansha2023}
+\citation{Fuchsgruber2025}
+\citation{You2025}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {4.4.2}Junction Table Effects}{10}{subsubsection.4.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Related Work}{10}{section.5}\protected@file@percent }
+\newlabel{sec:related}{{5}{10}{Related Work}{section.5}{}}
+\@writefile{toc}{\contentsline {paragraph}{Over-squashing in GNNs.}{10}{section*.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Information theory for GNNs.}{10}{section*.8}\protected@file@percent }
+\citation{Robinson2024}
+\citation{Gu2026}
+\citation{Robinson2024,Dwivedi2025b}
+\citation{Chen2025}
+\citation{Dwivedi2025a}
+\citation{Koke2024}
+\citation{Battaglia2018}
+\citation{Corso2020}
+\citation{Chen2025}
+\@writefile{toc}{\contentsline {paragraph}{Relational deep learning architectures.}{11}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Directed graph neural networks.}{11}{section*.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Degree-aware aggregation.}{11}{section*.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Discussion}{11}{section.6}\protected@file@percent }
+\newlabel{sec:discussion}{{6}{11}{Discussion}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Interpretation of Results}{11}{subsection.6.1}\protected@file@percent }
+\citation{Gu2026}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Limitations}{12}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Future Directions}{12}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusion}{12}{section.7}\protected@file@percent }
+\newlabel{sec:conclusion}{{7}{12}{Conclusion}{section.7}{}}
+\bibdata{references}
+\bibcite{Akansha2023}{{1}{2023}{{Akansha}}{{}}}
+\bibcite{Alon2021}{{2}{2021}{{Alon and Yahav}}{{}}}
+\bibcite{Banerjee2022}{{3}{2022}{{Banerjee et~al.}}{{Banerjee, Karhadkar, Wang, Alon, and Mont\'{u}far}}}
+\bibcite{Battaglia2018}{{4}{2018}{{Battaglia et~al.}}{{Battaglia, Hamrick, Bapst, Sanchez-Gonzalez, Zambaldi, Malinowski, Tacchetti, Raposo, Santoro, Faulkner, \c {C}aglar G\"{u}l\c {c}ehre, Song, Ballard, Gilmer, Dahl, Vaswani, Allen, Nash, Langston, Dyer, Heess, Wierstra, Kohli, Botvinick, Vinyals, Li, and Pascanu}}}
+\bibcite{Black2023}{{5}{2023}{{Black et~al.}}{{Black, Wan, Nayyeri, and Wang}}}
+\bibcite{Chen2025}{{6}{2025}{{Chen et~al.}}{{Chen, Kanatsoulis, and Leskovec}}}
+\bibcite{Corso2020}{{7}{2020}{{Corso et~al.}}{{Corso, Cavalleri, Beaini, Li\`{o}, and Veli\v {c}kovi\'{c}}}}
+\bibcite{Dwivedi2025a}{{8}{2025{a}}{{Dwivedi et~al.}}{{Dwivedi, Jaladi, Shen, L\'{o}pez, Kanatsoulis, Puri, Fey, and Leskovec}}}
+\bibcite{Dwivedi2025b}{{9}{2025{b}}{{Dwivedi et~al.}}{{Dwivedi, Kanatsoulis, Huang, and Leskovec}}}
+\bibcite{Fuchsgruber2025}{{10}{2025}{{Fuchsgruber et~al.}}{{Fuchsgruber, Wollschl\"{a}ger, Bordne, and G\"{u}nnemann}}}
+\bibcite{Gilmer2017}{{11}{2017}{{Gilmer et~al.}}{{Gilmer, Schoenholz, Riley, Vinyals, and Dahl}}}
+\bibcite{Gu2026}{{12}{2026}{{Gu et~al.}}{{Gu, Ranjan, Kanatsoulis, Tang, Jurkovic, Hudovernik, Znidar, Chaturvedi, Shroff, Li, and Leskovec}}}
+\bibcite{Hamilton2017}{{13}{2017}{{Hamilton et~al.}}{{Hamilton, Ying, and Leskovec}}}
+\bibcite{Kipf2017}{{14}{2017}{{Kipf and Welling}}{{}}}
+\bibcite{Koke2024}{{15}{2024}{{Koke and Cremers}}{{}}}
+\bibcite{Robinson2024}{{16}{2024}{{Robinson et~al.}}{{Robinson, Ranjan, Hu, Huang, Han, Dobles, Fey, Lenssen, Yuan, Zhang, He, and Leskovec}}}
+\bibcite{Topping2022}{{17}{2022}{{Topping et~al.}}{{Topping, Giovanni, Chamberlain, Dong, and Bronstein}}}
+\bibcite{Velickovic2018}{{18}{2018}{{Veli\v {c}kovi\'{c} et~al.}}{{Veli\v {c}kovi\'{c}, Cucurull, Casanova, Romero, Li\`{o}, and Bengio}}}
+\bibcite{Xu2019}{{19}{2019}{{Xu et~al.}}{{Xu, Hu, Leskovec, and Jegelka}}}
+\bibcite{You2025}{{20}{2025}{{You et~al.}}{{You, Zheng, and Cartlidge}}}
+\gdef \@abspage@last{14}

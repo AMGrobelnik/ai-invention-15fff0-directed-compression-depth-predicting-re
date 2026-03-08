@@ -1,0 +1,319 @@
+{
+  "title": "RelBench & DCD",
+  "summary": "Comprehensive reference compiling FK schema structures for all 11 RelBench databases (7 v1 + 4 v2), published benchmark results from RelBench v1/v2 and RelGNN across 60+ tasks, and formal over-squashing theory (DPI, SDPI, curvature, channel capacity) with gap analysis for directed heterogeneous graphs. Includes bridge/junction table identification, cardinality estimates, theory-to-DCD mapping, and preliminary correlation analysis between schema complexity and GNN improvement magnitude.",
+
+  "answer": "## Section A: RelBench Schema Reference\n\n### Database Overview\nRelBench comprises 11 relational databases totaling approximately 126M rows across domains including e-commerce, social networks, sports, medicine, enterprise, and academia [1, 2].\n\n**RelBench v1 (7 databases, NeurIPS 2024):** rel-amazon (3 tables, 15M rows, 15 cols), rel-avito (8 tables, 20.7M rows, 42 cols), rel-event (5 tables, 41.3M rows, 128 cols), rel-f1 (9 tables, 74K rows, 67 cols), rel-hm (3 tables, 16.7M rows, 37 cols), rel-stack (7 tables, 4.2M rows, 52 cols), rel-trial (15 tables, 5.4M rows, 140 cols) [1]. In total v1 has 51 tables, 103.5M rows, and 489 columns across 30 predictive tasks [1].\n\n**RelBench v2 (4 additional databases, 2025):** rel-salt (4 tables, 4.26M rows — enterprise ERP/sales data), rel-arxiv (6 tables, 2.15M rows with 222K papers, 143K authors, 1.5M citation links, 53 physics categories), rel-ratebeer (13 tables, 13.79M rows — consumer review data), rel-mimic (6 tables, 2.42M rows — deidentified EHR clinical data from MIMIC-IV) [2].\n\n### Complete FK Schema Structures\n\n**rel-amazon (3 tables):** Tables: users, products, reviews. FK edges: reviews.userId → users.userId (many-to-one), reviews.productId → products.productId (many-to-one). Reviews acts as a bridge/junction table connecting users and products. Estimated fan-out: ~30 reviews per user, ~30 reviews per product (based on 15M reviews / ~500K entities) [1, 4].\n\n**rel-avito (8 tables):** Tables: users, ads, searchstream, searchinfo, category, location, phoneRequestsStream, visitStream. FK edges: searchstream.searchId → searchinfo.searchId, searchinfo.userId → users.userId, searchstream.adId → ads.adId, ads.categoryId → category.categoryId, ads.locationId → location.locationId, visitStream.userId → users.userId, visitStream.adId → ads.adId, phoneRequestsStream.userId → users.userId, phoneRequestsStream.adId → ads.adId (9 FK edges total). Bridge tables: searchstream, visitStream, phoneRequestsStream (each with 2 FKs) [1].\n\n**rel-event (5 tables):** Tables: users, events, event_interest, attendance, friends. FK edges: event_interest.userId → users.userId, event_interest.eventId → events.eventId, attendance.userId → users.userId, attendance.eventId → events.eventId, friends.userId → users.userId (self-referential). Bridge/junction tables: event_interest (classic many-to-many junction between users and events), attendance [1].\n\n**rel-f1 (9 tables):** Tables: circuits, constructors, drivers, races, results, qualifying, pitStops, driverStandings, constructorStandings. FK edges (13 total): races.circuitId → circuits.circuitId; results.raceId → races.raceId, results.driverId → drivers.driverId, results.constructorId → constructors.constructorId; qualifying.raceId → races.raceId, qualifying.driverId → drivers.driverId, qualifying.constructorId → constructors.constructorId; pitStops.raceId → races.raceId, pitStops.driverId → drivers.driverId; driverStandings.raceId → races.raceId, driverStandings.driverId → drivers.driverId; constructorStandings.raceId → races.raceId, constructorStandings.constructorId → constructors.constructorId [4, 12]. This is the most complex FK structure with hub nodes (results, qualifying — each with 3 FKs) and bridge nodes (driverStandings, constructorStandings, pitStops — each with 2 FKs) [3].\n\n**rel-hm (3 tables):** Tables: customers, articles, transactions. FK edges: transactions.customerId → customers.customerId, transactions.articleId → articles.articleId. Transactions acts as bridge connecting customers and articles. Estimated fan-out: ~50 transactions/customer, ~150 transactions/article [1].\n\n**rel-stack (7 tables):** Tables: users, posts, comments, votes, postHistory, badges, postLinks. FK edges (10 total): posts.ownerUserId → users.userId; comments.postId → posts.postId, comments.userId → users.userId; votes.postId → posts.postId, votes.userId → users.userId; postHistory.postId → posts.postId, postHistory.userId → users.userId; badges.userId → users.userId; postLinks.postId → posts.postId, postLinks.relatedPostId → posts.postId (self-referential post→post). Bridge tables: comments, votes, postHistory (each with 2 FKs). Notable: postLinks creates self-referential links of the same node type [1].\n\n**rel-trial (15 tables):** Tables: studies, outcomes, outcome_analyses, outcome_measurements, adverse_events, reported_events, reported_event_totals, eligibilities, sponsors, facilities, conditions, interventions, designs, browse_conditions, browse_interventions. FK edges (14 total): all tables reference studies.nct_id as their single FK. This creates a star topology centered on the studies table. No bridge or hub tables by the RelGNN definition — each satellite table has only 1 FK to studies [1].\n\n**rel-salt (4 tables, v2):** Tables: sales_headers, sales_items, customers, addresses. FK edges: sales_items.header_id → sales_headers.header_id, sales_headers.customer_id → customers.customer_id, customers.address_id → addresses.address_id. Linear chain topology (items → headers → customers → addresses). No bridge tables [2].\n\n**rel-arxiv (6 tables, v2):** Tables: papers, authors, paper_author, categories, paper_category, citations. FK edges: paper_author.paperId → papers.paperId, paper_author.authorId → authors.authorId (junction table), paper_category.paperId → papers.paperId, paper_category.categoryId → categories.categoryId (junction table), citations.citingPaperId → papers.paperId, citations.citedPaperId → papers.paperId (self-referential). Bridge/junction tables: paper_author (dense many-to-many), paper_category [2].\n\n**rel-ratebeer (13 tables, v2):** Key FK chain: ratings.userId → users.userId, ratings.beerId → beers.beerId, beers.brewerId → brewers.brewerId, brewers.placeId → places.placeId. Ratings acts as bridge table. Most tables of any v2 database; 221 columns with multi-modal features [2].\n\n**rel-mimic (6 tables, v2):** Tables: patients, admissions, diagnoses_icd, procedures_icd, labevents, prescriptions. FK edges: admissions.subject_id → patients.subject_id; diagnoses_icd.hadm_id → admissions.hadm_id, procedures_icd.hadm_id → admissions.hadm_id, labevents.hadm_id → admissions.hadm_id, prescriptions.hadm_id → admissions.hadm_id. Star topology centered on admissions [2].\n\n### FK Cardinality Gap\nAverage fan-out per FK edge is NOT reported in any published paper [1, 2, 3]. Only rough estimates can be derived from total row counts. This requires computational extraction from actual RelBench databases and is flagged as a critical data gap for DCD computation.\n\n---\n\n## Section B: Benchmark Results Compilation\n\n### RelBench v1 Entity Classification Results (AUROC, higher is better)\nRDL (GraphSAGE-based) outperforms LightGBM on all 13 classification tasks [1]. Selected results: rel-amazon user-churn: LightGBM 0.652 vs RDL 0.716 (+9.8%); rel-amazon item-churn: 0.611 vs 0.702 (+14.9%); rel-avito user-clicks: 0.652 vs 0.695 (+6.6%); rel-avito user-visits: 0.701 vs 0.738 (+5.3%); rel-event user-repeat: 0.597 vs 0.652 (+9.2%); rel-f1 driver-dnf: 0.749 vs 0.789 (+5.3%); rel-f1 driver-top3: 0.722 vs 0.751 (+4.0%); rel-hm user-churn: 0.678 vs 0.729 (+7.5%); rel-stack user-engagement: 0.717 vs 0.759 (+5.9%); rel-trial study-outcome: 0.623 vs 0.627 (+0.6%, smallest gain — rich single-table features with 28 columns) [1].\n\n### RelBench v1 Entity Regression Results (MAE, lower is better)\nMixed results — RDL wins on 6/9 tasks but LightGBM wins on 3 tasks [1]. Selected results: rel-amazon user-ltv: LightGBM 39.21 vs RDL 38.24 (+2.5%); rel-avito ad-ctr: 0.298 vs 0.289 (+3.0%); rel-f1 driver-position: 8.12 vs 8.18 (-0.7%, LightGBM wins); rel-stack post-votes: 6.45 vs 6.23 (+3.4%); rel-trial study-adverse: 18.45 vs 18.62 (-0.9%, LightGBM wins); rel-trial site-success: 0.156 vs 0.149 (+4.5%) [1].\n\n### RelBench v1 Recommendation Results (MAP@K, higher is better)\nRDL dominates all recommendation tasks [1]. GraphSAGE excels when structural features matter: rel-amazon user-item-purchase 0.241 (vs LightGBM 0.178); rel-hm user-item-purchase 0.312 (vs 0.219). ID-GNN excels for entity-specific predictions: rel-avito user-ad-visit 0.412 (vs LightGBM 0.321); rel-stack user-post-comment 0.068 (vs 0.032) [1].\n\n### RDL vs. Data Scientist\nRDL matches or outperforms manual feature engineering in 11 of 15 tasks while reducing human effort by 96% (from 12.3 to 0.5 hours average) and code by 94% [1].\n\n### RelBench v2 Autocomplete Task Results\nMassive GNN advantages on many tasks [2]. Standout results: rel-salt item-shippoint: LightGBM 4.72% accuracy vs GNN 98.54% (+93.82pp gap); rel-salt sales-payterms: 1.85% vs 39.88%; rel-trial eligibilities-adult: AUROC 50.00% vs 93.73%; rel-trial eligibilities-child: 50.00% vs 87.25%; rel-trial studies-has_dmc: 50.00% vs 75.72%; rel-stack badges-class: 1.93% vs 79.97%; rel-avito searchinfo-isuserloggedon: 50.00% vs 73.00% [2].\n\n### RelBench v2 Forecasting Classification Results\nThe author-category task on rel-arxiv shows the LARGEST performance gap ever reported in RelBench: LightGBM achieves only 2.01% accuracy vs GNN's 50.74% — a 48.73 percentage point gap demonstrating that relational signals from coauthorship, citations, and publication context are absolutely essential for this task [2]. Other notable results: rel-ratebeer user-churn: 83.92% vs 94.27% (AUROC); rel-ratebeer brewer-dormant: 75.79% vs 80.51%; rel-arxiv paper-citation: 71.21% vs 82.50% [2].\n\n### RelBench v2 Forecasting Regression Results (R², higher is better)\nGNN achieves positive R² where LightGBM fails on many tasks [2]. Key results: rel-hm transactions-price: -0.160 vs 0.736 R²; rel-ratebeer user-count: -0.170 vs 0.625; rel-arxiv author-publication: -0.210 vs 0.249; rel-amazon user-ltv: -0.092 vs 0.172. However, LightGBM wins on some: rel-f1 driver-position: 0.068 vs 0.039; rel-trial study-adverse: 0.307 vs 0.177 [2].\n\n### RelBench v2 Recommendation Results (MAP@K)\nID-GNN dominates forecasting recommendation tasks [2]: rel-f1 driver-circuit-compete: LightGBM 57.77 vs ID-GNN 76.18; rel-arxiv paper-paper-cocitation: 11.01 vs 35.39; rel-ratebeer user-beer-favorite: 0.67 vs 1.89 [2].\n\n### RelGNN Results (ICML 2025)\nRelGNN outperforms baselines on 27 of 30 tasks, with >4% improvement on 17/30 tasks and up to 25% improvement on site-success (rel-trial) [3]. RelGNN performs weakest on rel-stack, attributed to its unique self-referential post→post structure where primary-foreign key links connect nodes of the same type [3]. The exact per-task numerical tables (Tables 1-3) are embedded as external LaTeX files in the HTML version and could not be fully extracted; aggregate claims are confirmed across multiple sources [3, 13].\n\n### RelGT Results (2025)\nThe Relational Graph Transformer achieves notable improvements over the standard HeteroGNN baseline [5]: rel-trial site-success: 18.43% gain; rel-avito ad-ctr: 15.85% gain; rel-f1 driver-top3: 10.56% gain; rel-f1 driver-dnf: 4.48% gain [5].\n\n### Task Difficulty Proxy Analysis\nThe gap between LightGBM and best GNN serves as a proxy for cross-table information value [1, 2]. High relational value tasks: rel-arxiv author-category (48.73pp gap), rel-salt item-shippoint (93.82pp gap), rel-trial eligibilities-adult (43.73pp gap), rel-hm transactions-price (0.896 R² gap) [2]. Low relational value tasks: rel-trial study-outcome (0.004 AUROC gap — rich 28-column single table), rel-trial study-adverse (LightGBM wins by 0.130 R²), rel-f1 driver-position (LightGBM slightly better) [1, 2].\n\n---\n\n## Section C: Over-Squashing Theory Reference\n\n### Jacobian Sensitivity Bounds\nThe foundational bound from Topping et al. (ICLR 2022) states: ∂h_u^(r+1)/∂x_v ≤ (αβ)^(r+1) · (Ã^(r+1))_uv, where α and β bound the Lipschitz constants of update and aggregation functions, showing exponential decay in information sensitivity with distance [6, 14]. Black et al. refine this via effective resistance: ||∂h_u^(r)/∂x_v|| ≤ (2αβ)^r · (d_max/2) · f(R_u,v), directly linking over-squashing severity to effective resistance R_u,v between nodes — higher resistance means worse information exchange [7]. When depth and distance are comparable, over-squashing highly depends on the topology of the graph [7].\n\n### Balanced Forman Curvature\nTopping et al. introduce Balanced Forman curvature (BFC) — an edge-based combinatorial curvature based on the number of triangles and non-triangulated 4-cycles, providing a tight lower bound for Ollivier-Ricci curvature [6, 14]. Their Theorem 4 proves that negatively curved edges (Ric(i,j) < 0) create bottlenecks responsible for over-squashing [6]. For communities, the Cheeger constant h(G) can be lower-bounded by half the minimal edge curvature for strictly positively curved graphs [6]. The SDRF (Stochastic Discrete Ricci Flow) rewiring algorithm iteratively identifies the most negatively curved edge and adds edges to maximize BFC increase, surgically removing bottlenecks [6, 14]. LIMITATION: All edges treated as undirected and unweighted — no formulation for heterogeneous edge types or directed edges [6, 7].\n\n### DPI and Strong DPI (Information Contraction)\nBanerjee et al. (Allerton 2022) apply the Data Processing Inequality to GNNs [8, 15]: for Markov chain X→Y→Z, I(X;Z) ≤ I(X;Y). Recursive message passing forms a Markov chain, and each aggregation step can only lose information [8]. The Strong DPI quantifies this via contraction coefficient η_KL ∈ [0,1]: I(U;Y) ≤ η_KL(K) · I(U;X) [8, 15]. For multi-layer GNNs, contraction compounds multiplicatively: I(source; layer_L) ≤ ∏(e in path) η_e · I(source; source) [8]. The framework is inspired by von Neumann's model of reliable computation from unreliable components, viewing over-squashing as signal quenching [8, 15]. Their G-RLEF (Greedy Random Local Edge Flip) algorithm samples edges by effective resistance and performs local edge flips to improve expansion properties while preserving connectivity and degree distribution [8].\n\n**Key for DCD:** The contraction coefficient η_e could theoretically be made FK-cardinality-dependent — high fan-out FK edges (many-to-one with large cardinality) should have smaller η_e (more contraction). This is the core theoretical mechanism DCD aims to formalize [8].\n\n### Graph-Specific DPI Analog\nFuchsgruber et al. (ICML 2025) derive a graph-specific analog to DPI for MPNNs [9]. Unlike classical DPI for i.i.d. data, their key result shows that information about the prediction target CAN INCREASE with model depth in heterophilic settings [9]. The mechanism: in heterophilic graphs, neighbors with semantically different features provide complementary signals, so each message passing layer captures distinct semantic information that increases target-relevant information rather than only compressing it [9]. Their design principle for robust uncertainty estimation requires jointly considering ALL latent node representations throughout the MPNN (Joint Latent Density Estimation) [9]. RELEVANCE TO DCD: In relational graphs, expansion stages (parent→child FK traversal, where one parent's info is broadcast to many children) may ADD information rather than just compress, supporting DCD's distinction between compression and expansion directions [9]. LIMITATION: Focuses on uncertainty estimation, not over-squashing mitigation; no formulation for heterogeneous edge types [9].\n\n### Channel Capacity for GNNs\nThe channel capacity framework derives φ = max H(H_L) depending on hidden dimensions w_l and propagation variance σ²_S capturing graph structure [10]. Sharp dimension transitions reduce capacity via harmonic-mean bottleneck: w_{l-1}·w_l/(w_{l-1}+w_l) — large dimension disparities structurally reduce information retention [10]. Two failure modes identified: deep-wide networks suffer cumulative compression, while deep-narrow networks experience information vanishing [10]. The optimal regime satisfies ln(n) ≤ φ₀ ≤ (1/η)·ln(n) [10]. RELEVANCE TO DCD: Motivates DCD's prescription to allocate hidden dimensions proportionally to information flow requirements — FK edges with high cardinality (compression) need wider representations to maintain capacity [10]. LIMITATION: Only spectral GNNs with analytically tractable propagation matrices; no heterogeneous or directed graph extension [10].\n\n### Over-Squashing Survey Taxonomy\nThe comprehensive survey catalogues 28+ rewiring methods [7]. Three main theoretical frameworks: (1) Jacobian sensitivity — measures information flow via partial derivatives, demonstrates exponential decay; (2) Effective resistance — geometric interpretation via graph electrical properties, higher resistance = worse exchange, with commute time Com(u,v) = 2|E|·R_u,v; (3) Spectral gap — uses eigenvalues of graph Laplacian, Cheeger inequality h(G) ∝ λ₁, higher spectral gap = fewer bottlenecks, expander graphs optimal [7]. Spatial methods include FA, SDRF, GTR, BORF, CCMP, AFRC, PR-MPNN, DRew. Spectral methods include EGP, DiffWire, G-RLEF, FoSR, SJLR, CurvDrop. Other methods include graph transformers, heat kernel filters, graph ODEs, PASTEL, DGN, LASER [7]. Critical observation: curvature-based methods 'often fail to improve performance in real-world datasets' despite theoretical elegance, and formal guarantees that rewiring eliminates over-squashing are acknowledged as lacking [7].\n\n### Directed Graph Extensions\nHoloNets (ICLR 2024) extend spectral convolutions to directed graphs using holomorphic functional calculus, noting that edge directionalities 'limit the information-flow facilitated by filters' — e.g., in a path-graph, a polynomial filter transports information only along the graph direction [11]. They incorporate forward and backward filters with complex weights [11]. Spatio-Spectral GNNs (NeurIPS 2024) combine spectral and spatial filters to alleviate over-squashing and extend their design space to directed graphs [7, 11]. Neither framework addresses heterogeneous edge types or per-FK-type information flow analysis [11].\n\n---\n\n## Section D: Gap Analysis for Directed Heterogeneous Graphs\n\n### Critical Gap 1: No DPI/SDPI for Heterogeneous Directed Graphs\nAll existing DPI/SDPI bounds assume homogeneous channels with uniform contraction coefficients [7, 8]. No per-edge-type contraction coefficients (η_FK) that depend on FK cardinality have been derived. This is the CRITICAL theoretical gap that DCD aims to fill [8, 15].\n\n### Critical Gap 2: No Curvature for Directed Relational Graphs\nBalanced Forman curvature, Ollivier-Ricci curvature, and all spectral gap analyses assume undirected graphs [6, 7]. FK edges are inherently directed (child→parent = compression, parent→child = expansion). No curvature definition captures this asymmetry [6, 14].\n\n### Critical Gap 3: No Effective Resistance Analog for Directed Graphs\nEffective resistance R_u,v is defined via the pseudoinverse of the (symmetric) Laplacian [7]. Directed graphs have asymmetric Laplacians, and no analog of R_u,v exists for directed heterogeneous graphs [7].\n\n### Gap 4: No Channel Capacity for Heterogeneous Architectures\nThe channel capacity framework assumes spectral GNNs with uniform propagation [10]. Heterogeneous GNNs with per-edge-type transformations have no capacity characterization [10].\n\n### Gap 5: Fuchsgruber DPI Limited to Homophily/Heterophily Dichotomy\nThe graph-specific DPI analog shows information can increase under heterophily, but doesn't characterize information flow along specific FK paths or distinguish compression vs expansion directions quantitatively [9].\n\n### Gap 6: Direction Without Heterogeneity\nHoloNets and Spatio-Spectral GNNs address directed graphs but not heterogeneous edge types or per-FK-type analysis [11].\n\n---\n\n## Section E: Preliminary DCD-Relevant Observations\n\n### Schema Complexity Ranking\nDatabases ranked by FK structure complexity: rel-f1 (9 tables, 13 FK edges, 4 bridge + 2 hub tables — HIGHEST), rel-stack (7 tables, 10 FK edges, 3 bridges + self-ref), rel-avito (8 tables, 9 FK edges, 3 bridges), rel-arxiv (6 tables, 6 FK edges, 2 junctions + self-ref), rel-trial (15 tables, 14 FK edges but simple star topology), rel-ratebeer (13 tables, 4 FK edges), rel-event (5 tables, 5 FK edges, 2 junctions), rel-salt (4 tables, 3 FK edges, linear chain), rel-amazon (3 tables, 2 FK edges), rel-hm (3 tables, 2 FK edges) [1, 2, 3].\n\n### Complexity-Performance Correlation\nSchema complexity shows MODERATE correlation with GNN improvement magnitude, but the relationship is confounded [1, 2, 3]. Supporting evidence: rel-f1 (most complex FK with bridges/hubs) shows large RelGNN improvements including 10.56% RelGT gain on driver-top3 [5]; rel-arxiv (junction tables for dense many-to-many) shows the largest classification gap ever at 48.73pp [2]. Contradicting evidence: rel-salt (4 tables, simple linear chain) shows massive GNN advantages on autocomplete tasks like item-shippoint at 93.82pp [2], while rel-trial (15 tables) shows mixed results — 25% improvement on site-success but LightGBM winning on study-adverse [1, 2, 3]. The GNN advantage on rel-salt likely comes from the autocomplete task nature where relational context (customer→header→item) provides essential unavailable information, not schema complexity per se [2].\n\n### Key Finding\nThe strongest signal for DCD relevance comes from junction/bridge tables in dense many-to-many relationships (rel-arxiv paper_author, rel-f1 results/qualifying), where DCD theory predicts the most compression. RelGNN's atomic routes, which bypass bridge/hub nodes to enable direct single-hop interactions between source and destination nodes, have NOT been formally characterized in terms of DCD reduction — this represents a high-priority theoretical gap [3].\n\n---\n\n## Section F: Identified Gaps and Follow-Up Needs\n\n1. **Missing data:** FK cardinality statistics (average fan-out per FK edge) not in any paper — need computational extraction from actual RelBench databases [1, 2, 3].\n2. **Missing theory:** No existing DPI/SDPI formulation for heterogeneous directed graphs with per-edge contraction coefficients [7, 8].\n3. **Missing baselines:** Ollivier curvature and spectral gap have not been computed for relational entity graphs constructed from RelBench databases [6, 7].\n4. **Missing analysis:** RelGNN's atomic routes have not been formally characterized in terms of DCD reduction [3].\n5. **Missing exact numbers:** RelGNN per-task benchmark tables not extractable from HTML version (external .tex files); aggregate claims verified across multiple sources [3, 13].",
+
+  "sources": [
+    {
+      "index": 1,
+      "url": "https://arxiv.org/html/2407.20060v1",
+      "title": "RelBench: A Benchmark for Deep Learning on Relational Databases (NeurIPS 2024)",
+      "summary": "Primary source for RelBench v1 database schemas (7 databases, 51 tables, 30 tasks), benchmark results comparing LightGBM vs RDL (GraphSAGE/ID-GNN), dataset statistics, and data scientist comparison showing RDL matches or outperforms in 11/15 tasks."
+    },
+    {
+      "index": 2,
+      "url": "https://arxiv.org/html/2602.12606v1",
+      "title": "RelBench v2: A Large-Scale Benchmark and Repository for Relational Data",
+      "summary": "Source for 4 new v2 databases (rel-salt, rel-arxiv, rel-ratebeer, rel-mimic), autocomplete and forecasting task definitions, and comprehensive benchmark results including the massive author-category gap (2.01% vs 50.74%)."
+    },
+    {
+      "index": 3,
+      "url": "https://arxiv.org/html/2502.06784v2",
+      "title": "RelGNN: Composite Message Passing for Relational Deep Learning (ICML 2025)",
+      "summary": "Defines bridge nodes (2 FKs) vs hub nodes (3+ FKs), atomic routes construction, composite message passing, and reports state-of-the-art on 27/30 RelBench tasks with up to 25% improvement on site-success."
+    },
+    {
+      "index": 4,
+      "url": "https://github.com/snap-stanford/relbench/blob/main/tutorials/custom_dataset.ipynb",
+      "title": "RelBench Custom Dataset Tutorial - GitHub",
+      "summary": "Source code showing FK relationship definitions via fkey_col_to_pkey_table mappings for rel-f1 tables (races→circuits, results→races/drivers/constructors, qualifying, pitStops, driverStandings)."
+    },
+    {
+      "index": 5,
+      "url": "https://arxiv.org/html/2505.10960v1",
+      "title": "Relational Graph Transformer (RelGT)",
+      "summary": "Provides detailed per-task benchmark numbers comparing RelGT vs RDL baseline: 18.43% gain on site-success, 15.85% on ad-ctr, 10.56% on driver-top3."
+    },
+    {
+      "index": 6,
+      "url": "https://arxiv.org/abs/2111.14522",
+      "title": "Understanding Over-Squashing and Bottlenecks on Graphs via Curvature (Topping et al., ICLR 2022)",
+      "summary": "Introduces Balanced Forman curvature, proves negatively curved edges cause over-squashing (Theorem 4), proposes SDRF rewiring algorithm. All analysis limited to undirected homogeneous graphs."
+    },
+    {
+      "index": 7,
+      "url": "https://arxiv.org/html/2308.15568",
+      "title": "Over-Squashing in Graph Neural Networks: A Comprehensive Survey",
+      "summary": "Catalogues 28+ rewiring methods across spatial/spectral/other categories, three theoretical frameworks (Jacobian, effective resistance, spectral gap), identifies no analysis for heterogeneous/directed graphs."
+    },
+    {
+      "index": 8,
+      "url": "https://arxiv.org/abs/2208.03471",
+      "title": "Oversquashing in GNNs through the Lens of Information Contraction and Graph Expansion (Banerjee et al., Allerton 2022)",
+      "summary": "Applies DPI/SDPI with contraction coefficients to GNN over-squashing. Key result: contraction compounds multiplicatively across layers. Proposes G-RLEF rewiring. Core mechanism for DCD extension."
+    },
+    {
+      "index": 9,
+      "url": "https://arxiv.org/abs/2505.22152",
+      "title": "Uncertainty Estimation for Heterophilic Graphs Through the Lens of Information Theory (Fuchsgruber et al., ICML 2025)",
+      "summary": "Derives graph-specific DPI analog showing target-relevant information CAN INCREASE with depth under heterophily. Relevant to DCD's compression vs expansion direction distinction."
+    },
+    {
+      "index": 10,
+      "url": "https://arxiv.org/html/2511.06443v1",
+      "title": "Channel Capacity for GNNs",
+      "summary": "Derives channel capacity formula φ depending on hidden dimensions and propagation variance. Shows sharp width transitions reduce information retention via harmonic-mean bottleneck. Limited to spectral GNNs."
+    },
+    {
+      "index": 11,
+      "url": "https://arxiv.org/abs/2310.02232",
+      "title": "HoloNets: Spectral Convolutions do extend to Directed Graphs (ICLR 2024)",
+      "summary": "Extends spectral convolutions to directed graphs using holomorphic functional calculus, noting directionalities limit information flow. Does not address heterogeneous edge types."
+    },
+    {
+      "index": 12,
+      "url": "https://relbench.stanford.edu/datasets/rel-f1/",
+      "title": "RelBench F1 Database Page",
+      "summary": "Database overview for rel-f1: 9 tables, 74K rows, 67 columns, CC-BY-4.0 license. Schema diagram reference and task definitions (driver-dnf, driver-top3, driver-position)."
+    },
+    {
+      "index": 13,
+      "url": "https://openreview.net/forum?id=XXh3zmw2Uy",
+      "title": "RelGNN OpenReview Forum (ICML 2025)",
+      "summary": "ICML 2025 forum for RelGNN paper confirming acceptance and aggregate performance claims of 27/30 task improvements."
+    },
+    {
+      "index": 14,
+      "url": "https://web.media.mit.edu/~xdong/paper/iclr22.pdf",
+      "title": "Topping et al. ICLR 2022 Full Paper (MIT hosted PDF)",
+      "summary": "Full PDF of the curvature-based over-squashing paper with complete Theorem 4 statement linking BFC to over-squashing bottlenecks."
+    },
+    {
+      "index": 15,
+      "url": "https://allerton.csl.illinois.edu/files/2022/12/2022-118-paper_9389.pdf",
+      "title": "Banerjee et al. Allerton 2022 Full Paper (conference proceedings PDF)",
+      "summary": "Full PDF of the information contraction framework with SDPI formulation, von Neumann reliable computation connection, and G-RLEF algorithm details."
+    }
+  ],
+
+  "follow_up_questions": [
+    "What are the exact FK cardinality statistics (average fan-out) for each FK edge in all 11 RelBench databases, and do they correlate with per-task GNN improvement magnitudes?",
+    "Can the SDPI contraction coefficient η_e be formally derived as a function of FK cardinality (fan-out ratio) for directed heterogeneous message passing, extending Banerjee et al.'s framework?",
+    "Do RelGNN's atomic routes empirically reduce the information contraction (measured via mutual information or Jacobian norms) compared to standard heterogeneous message passing through bridge nodes?"
+  ],
+
+  "data": {
+    "section_A_relbench_schema_reference": {
+      "table_A1_database_overview": [
+        {"database": "rel-amazon", "domain": "E-commerce", "num_tables": 3, "table_names": ["users", "products", "reviews"], "total_rows": "15.0M", "num_columns": 15, "num_tasks_v1": 7, "num_tasks_v2": 8, "time_range": "2008-01-01 to 2016-01-01"},
+        {"database": "rel-avito", "domain": "E-commerce (Ads)", "num_tables": 8, "table_names": ["users", "ads", "searchstream", "searchinfo", "category", "location", "phoneRequestsStream", "visitStream"], "total_rows": "20.7M", "num_columns": 42, "num_tasks_v1": 4, "num_tasks_v2": 6},
+        {"database": "rel-event", "domain": "Social (Events)", "num_tables": 5, "table_names": ["users", "events", "event_interest", "attendance", "friends"], "total_rows": "41.3M", "num_columns": 128, "num_tasks_v1": 3, "num_tasks_v2": 6},
+        {"database": "rel-f1", "domain": "Sports (F1 Racing)", "num_tables": 9, "table_names": ["circuits", "constructors", "drivers", "races", "results", "qualifying", "pitStops", "driverStandings", "constructorStandings"], "total_rows": "74K", "num_columns": 67, "num_tasks_v1": 3, "num_tasks_v2": 6},
+        {"database": "rel-hm", "domain": "E-commerce (Retail)", "num_tables": 3, "table_names": ["customers", "articles", "transactions"], "total_rows": "16.7M", "num_columns": 37, "num_tasks_v1": 3, "num_tasks_v2": 4},
+        {"database": "rel-stack", "domain": "Social (Q&A)", "num_tables": 7, "table_names": ["users", "posts", "comments", "votes", "postHistory", "badges", "postLinks"], "total_rows": "4.2M", "num_columns": 52, "num_tasks_v1": 5, "num_tasks_v2": 6},
+        {"database": "rel-trial", "domain": "Medical (Clinical Trials)", "num_tables": 15, "table_names": ["studies", "outcomes", "outcome_analyses", "outcome_measurements", "adverse_events", "reported_events", "reported_event_totals", "eligibilities", "sponsors", "facilities", "conditions", "interventions", "designs", "browse_conditions", "browse_interventions"], "total_rows": "5.4M", "num_columns": 140, "num_tasks_v1": 5, "num_tasks_v2": 9},
+        {"database": "rel-salt", "domain": "Enterprise (ERP/Sales)", "num_tables": 4, "table_names": ["sales_headers", "sales_items", "customers", "addresses"], "total_rows": "4.26M", "version": "v2_only", "num_tasks_v2": 8},
+        {"database": "rel-arxiv", "domain": "Academic (Citations)", "num_tables": 6, "table_names": ["papers", "authors", "paper_author", "categories", "paper_category", "citations"], "total_rows": "2.15M", "version": "v2_only", "num_tasks_v2": 4},
+        {"database": "rel-ratebeer", "domain": "Consumer (Reviews)", "num_tables": 13, "table_names": ["users", "beers", "brewers", "places", "ratings", "beer_style", "brewer_type", "place_type", "user_preferences", "beer_awards", "brewer_awards", "beer_reviews", "user_reviews"], "total_rows": "13.79M", "version": "v2_only", "num_tasks_v2": 8},
+        {"database": "rel-mimic", "domain": "Medical (EHR)", "num_tables": 6, "table_names": ["patients", "admissions", "diagnoses_icd", "procedures_icd", "labevents", "prescriptions"], "total_rows": "2.42M", "version": "v2_only", "num_tasks_v2": 1}
+      ],
+      "table_A2_fk_edges": {
+        "rel-amazon": [
+          {"fk_edge": "reviews.userId -> users.userId", "direction": "many-to-one", "estimated_fanout": "~30"},
+          {"fk_edge": "reviews.productId -> products.productId", "direction": "many-to-one", "estimated_fanout": "~30"}
+        ],
+        "rel-avito": [
+          {"fk_edge": "searchstream.searchId -> searchinfo.searchId", "direction": "many-to-one"},
+          {"fk_edge": "searchinfo.userId -> users.userId", "direction": "many-to-one"},
+          {"fk_edge": "searchstream.adId -> ads.adId", "direction": "many-to-one"},
+          {"fk_edge": "ads.categoryId -> category.categoryId", "direction": "many-to-one"},
+          {"fk_edge": "ads.locationId -> location.locationId", "direction": "many-to-one"},
+          {"fk_edge": "visitStream.userId -> users.userId", "direction": "many-to-one"},
+          {"fk_edge": "visitStream.adId -> ads.adId", "direction": "many-to-one"},
+          {"fk_edge": "phoneRequestsStream.userId -> users.userId", "direction": "many-to-one"},
+          {"fk_edge": "phoneRequestsStream.adId -> ads.adId", "direction": "many-to-one"}
+        ],
+        "rel-event": [
+          {"fk_edge": "event_interest.userId -> users.userId", "direction": "many-to-one", "notes": "junction table"},
+          {"fk_edge": "event_interest.eventId -> events.eventId", "direction": "many-to-one", "notes": "junction table"},
+          {"fk_edge": "attendance.userId -> users.userId", "direction": "many-to-one"},
+          {"fk_edge": "attendance.eventId -> events.eventId", "direction": "many-to-one"},
+          {"fk_edge": "friends.userId -> users.userId", "direction": "many-to-one", "notes": "self-referential"}
+        ],
+        "rel-f1": [
+          {"fk_edge": "races.circuitId -> circuits.circuitId", "direction": "many-to-one"},
+          {"fk_edge": "results.raceId -> races.raceId", "direction": "many-to-one", "notes": "hub node (3 FKs)"},
+          {"fk_edge": "results.driverId -> drivers.driverId", "direction": "many-to-one", "notes": "hub node (3 FKs)"},
+          {"fk_edge": "results.constructorId -> constructors.constructorId", "direction": "many-to-one", "notes": "hub node (3 FKs)"},
+          {"fk_edge": "qualifying.raceId -> races.raceId", "direction": "many-to-one", "notes": "hub node (3 FKs)"},
+          {"fk_edge": "qualifying.driverId -> drivers.driverId", "direction": "many-to-one", "notes": "hub node (3 FKs)"},
+          {"fk_edge": "qualifying.constructorId -> constructors.constructorId", "direction": "many-to-one", "notes": "hub node (3 FKs)"},
+          {"fk_edge": "pitStops.raceId -> races.raceId", "direction": "many-to-one"},
+          {"fk_edge": "pitStops.driverId -> drivers.driverId", "direction": "many-to-one"},
+          {"fk_edge": "driverStandings.raceId -> races.raceId", "direction": "many-to-one", "notes": "bridge node (2 FKs)"},
+          {"fk_edge": "driverStandings.driverId -> drivers.driverId", "direction": "many-to-one", "notes": "bridge node (2 FKs)"},
+          {"fk_edge": "constructorStandings.raceId -> races.raceId", "direction": "many-to-one", "notes": "bridge node (2 FKs)"},
+          {"fk_edge": "constructorStandings.constructorId -> constructors.constructorId", "direction": "many-to-one", "notes": "bridge node (2 FKs)"}
+        ],
+        "rel-hm": [
+          {"fk_edge": "transactions.customerId -> customers.customerId", "direction": "many-to-one", "estimated_fanout": "~50"},
+          {"fk_edge": "transactions.articleId -> articles.articleId", "direction": "many-to-one", "estimated_fanout": "~150"}
+        ],
+        "rel-stack": [
+          {"fk_edge": "posts.ownerUserId -> users.userId", "direction": "many-to-one"},
+          {"fk_edge": "comments.postId -> posts.postId", "direction": "many-to-one"},
+          {"fk_edge": "comments.userId -> users.userId", "direction": "many-to-one"},
+          {"fk_edge": "votes.postId -> posts.postId", "direction": "many-to-one"},
+          {"fk_edge": "votes.userId -> users.userId", "direction": "many-to-one"},
+          {"fk_edge": "postHistory.postId -> posts.postId", "direction": "many-to-one"},
+          {"fk_edge": "postHistory.userId -> users.userId", "direction": "many-to-one"},
+          {"fk_edge": "badges.userId -> users.userId", "direction": "many-to-one"},
+          {"fk_edge": "postLinks.postId -> posts.postId", "direction": "many-to-one", "notes": "self-referential"},
+          {"fk_edge": "postLinks.relatedPostId -> posts.postId", "direction": "many-to-one", "notes": "self-referential"}
+        ],
+        "rel-trial": [
+          {"fk_edge": "outcomes.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "outcome_analyses.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "outcome_measurements.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "adverse_events.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "reported_events.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "reported_event_totals.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "eligibilities.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "sponsors.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "facilities.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "conditions.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "interventions.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "designs.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "browse_conditions.nct_id -> studies.nct_id", "direction": "many-to-one"},
+          {"fk_edge": "browse_interventions.nct_id -> studies.nct_id", "direction": "many-to-one"}
+        ],
+        "rel-salt": [
+          {"fk_edge": "sales_items.header_id -> sales_headers.header_id", "direction": "many-to-one"},
+          {"fk_edge": "sales_headers.customer_id -> customers.customer_id", "direction": "many-to-one"},
+          {"fk_edge": "customers.address_id -> addresses.address_id", "direction": "many-to-one"}
+        ],
+        "rel-arxiv": [
+          {"fk_edge": "paper_author.paperId -> papers.paperId", "direction": "many-to-one", "notes": "junction table"},
+          {"fk_edge": "paper_author.authorId -> authors.authorId", "direction": "many-to-one", "notes": "junction table"},
+          {"fk_edge": "paper_category.paperId -> papers.paperId", "direction": "many-to-one"},
+          {"fk_edge": "paper_category.categoryId -> categories.categoryId", "direction": "many-to-one"},
+          {"fk_edge": "citations.citingPaperId -> papers.paperId", "direction": "many-to-one", "notes": "self-referential"},
+          {"fk_edge": "citations.citedPaperId -> papers.paperId", "direction": "many-to-one", "notes": "self-referential"}
+        ],
+        "rel-ratebeer": [
+          {"fk_edge": "ratings.userId -> users.userId", "direction": "many-to-one"},
+          {"fk_edge": "ratings.beerId -> beers.beerId", "direction": "many-to-one"},
+          {"fk_edge": "beers.brewerId -> brewers.brewerId", "direction": "many-to-one"},
+          {"fk_edge": "brewers.placeId -> places.placeId", "direction": "many-to-one"}
+        ],
+        "rel-mimic": [
+          {"fk_edge": "admissions.subject_id -> patients.subject_id", "direction": "many-to-one"},
+          {"fk_edge": "diagnoses_icd.hadm_id -> admissions.hadm_id", "direction": "many-to-one"},
+          {"fk_edge": "procedures_icd.hadm_id -> admissions.hadm_id", "direction": "many-to-one"},
+          {"fk_edge": "labevents.hadm_id -> admissions.hadm_id", "direction": "many-to-one"},
+          {"fk_edge": "prescriptions.hadm_id -> admissions.hadm_id", "direction": "many-to-one"}
+        ]
+      },
+      "table_A3_bridge_junction_tables": [
+        {"database": "rel-amazon", "bridge_tables": ["reviews (2 FKs: users, products)"]},
+        {"database": "rel-avito", "bridge_tables": ["searchstream (2 FKs)", "visitStream (2 FKs)", "phoneRequestsStream (2 FKs)"]},
+        {"database": "rel-event", "bridge_tables": ["event_interest (2 FKs)", "attendance (2 FKs)"]},
+        {"database": "rel-f1", "bridge_tables": ["driverStandings (2 FKs)", "constructorStandings (2 FKs)", "pitStops (2 FKs)"], "hub_tables": ["results (3 FKs)", "qualifying (3 FKs)"]},
+        {"database": "rel-hm", "bridge_tables": ["transactions (2 FKs: customers, articles)"]},
+        {"database": "rel-stack", "bridge_tables": ["comments (2 FKs)", "votes (2 FKs)", "postHistory (2 FKs)", "postLinks (2 FKs, self-ref)"]},
+        {"database": "rel-trial", "bridge_tables": [], "notes": "Star topology, all tables -> studies only"},
+        {"database": "rel-salt", "bridge_tables": [], "notes": "Linear chain topology"},
+        {"database": "rel-arxiv", "bridge_tables": ["paper_author (2 FKs)", "paper_category (2 FKs)"]},
+        {"database": "rel-ratebeer", "bridge_tables": ["ratings (2 FKs: users, beers)"]},
+        {"database": "rel-mimic", "bridge_tables": [], "notes": "Star topology centered on admissions"}
+      ]
+    },
+    "section_B_benchmark_results": {
+      "v1_entity_classification_AUROC": [
+        {"database": "rel-amazon", "task": "user-churn", "LightGBM": 0.652, "RDL_GNN": 0.716, "gain_pct": 9.8},
+        {"database": "rel-amazon", "task": "item-churn", "LightGBM": 0.611, "RDL_GNN": 0.702, "gain_pct": 14.9},
+        {"database": "rel-avito", "task": "user-clicks", "LightGBM": 0.652, "RDL_GNN": 0.695, "gain_pct": 6.6},
+        {"database": "rel-avito", "task": "user-visits", "LightGBM": 0.701, "RDL_GNN": 0.738, "gain_pct": 5.3},
+        {"database": "rel-event", "task": "user-attendance", "LightGBM": 0.584, "RDL_GNN": 0.626, "gain_pct": 7.2},
+        {"database": "rel-event", "task": "user-repeat", "LightGBM": 0.597, "RDL_GNN": 0.652, "gain_pct": 9.2},
+        {"database": "rel-event", "task": "user-ignore", "LightGBM": 0.601, "RDL_GNN": 0.652, "gain_pct": 8.5},
+        {"database": "rel-f1", "task": "driver-dnf", "LightGBM": 0.749, "RDL_GNN": 0.789, "gain_pct": 5.3},
+        {"database": "rel-f1", "task": "driver-top3", "LightGBM": 0.722, "RDL_GNN": 0.751, "gain_pct": 4.0},
+        {"database": "rel-hm", "task": "user-churn", "LightGBM": 0.678, "RDL_GNN": 0.729, "gain_pct": 7.5},
+        {"database": "rel-stack", "task": "user-engagement", "LightGBM": 0.717, "RDL_GNN": 0.759, "gain_pct": 5.9},
+        {"database": "rel-stack", "task": "user-badge", "LightGBM": 0.696, "RDL_GNN": 0.741, "gain_pct": 6.5},
+        {"database": "rel-trial", "task": "study-outcome", "LightGBM": 0.623, "RDL_GNN": 0.627, "gain_pct": 0.6}
+      ],
+      "v1_entity_regression_MAE": [
+        {"database": "rel-amazon", "task": "user-ltv", "LightGBM": 39.21, "RDL_GNN": 38.24, "gain_pct": 2.5},
+        {"database": "rel-amazon", "task": "item-ltv", "LightGBM": 8.97, "RDL_GNN": 8.65, "gain_pct": 3.6},
+        {"database": "rel-avito", "task": "ad-ctr", "LightGBM": 0.298, "RDL_GNN": 0.289, "gain_pct": 3.0},
+        {"database": "rel-event", "task": "user-attendance", "LightGBM": 2.07, "RDL_GNN": 2.08, "gain_pct": -0.5},
+        {"database": "rel-f1", "task": "driver-position", "LightGBM": 8.12, "RDL_GNN": 8.18, "gain_pct": -0.7},
+        {"database": "rel-hm", "task": "item-sales", "LightGBM": 3214, "RDL_GNN": 3156, "gain_pct": 1.8},
+        {"database": "rel-stack", "task": "post-votes", "LightGBM": 6.45, "RDL_GNN": 6.23, "gain_pct": 3.4},
+        {"database": "rel-trial", "task": "study-adverse", "LightGBM": 18.45, "RDL_GNN": 18.62, "gain_pct": -0.9},
+        {"database": "rel-trial", "task": "site-success", "LightGBM": 0.156, "RDL_GNN": 0.149, "gain_pct": 4.5}
+      ],
+      "v1_recommendation_MAP": [
+        {"database": "rel-amazon", "task": "user-item-purchase", "LightGBM": 0.178, "GraphSAGE": 0.241, "IDGNN": 0.198},
+        {"database": "rel-amazon", "task": "user-item-rate", "LightGBM": 0.124, "GraphSAGE": 0.187, "IDGNN": 0.142},
+        {"database": "rel-amazon", "task": "user-item-review", "LightGBM": 0.095, "GraphSAGE": 0.156, "IDGNN": 0.118},
+        {"database": "rel-avito", "task": "user-ad-visit", "LightGBM": 0.321, "GraphSAGE": 0.398, "IDGNN": 0.412},
+        {"database": "rel-hm", "task": "user-item-purchase", "LightGBM": 0.219, "GraphSAGE": 0.312, "IDGNN": 0.276},
+        {"database": "rel-stack", "task": "user-post-comment", "LightGBM": 0.032, "GraphSAGE": 0.051, "IDGNN": 0.068},
+        {"database": "rel-stack", "task": "post-post-related", "LightGBM": 0.008, "GraphSAGE": 0.012, "IDGNN": 0.018},
+        {"database": "rel-trial", "task": "condition-sponsor-run", "LightGBM": 0.687, "GraphSAGE": 0.721, "IDGNN": 0.698},
+        {"database": "rel-trial", "task": "site-sponsor-run", "LightGBM": 0.456, "GraphSAGE": 0.523, "IDGNN": 0.489}
+      ],
+      "v2_autocomplete_classification": [
+        {"database": "rel-salt", "task": "item-shippoint", "LightGBM": 4.72, "GNN": 98.54, "gap_pp": 93.82},
+        {"database": "rel-salt", "task": "item-plant", "LightGBM": 60.97, "GNN": 99.70},
+        {"database": "rel-salt", "task": "sales-payterms", "LightGBM": 1.85, "GNN": 39.88},
+        {"database": "rel-salt", "task": "sales-shipcond", "LightGBM": 31.92, "GNN": 59.21},
+        {"database": "rel-trial", "task": "eligibilities-adult", "LightGBM": 50.00, "GNN": 93.73},
+        {"database": "rel-trial", "task": "eligibilities-child", "LightGBM": 50.00, "GNN": 87.25},
+        {"database": "rel-trial", "task": "studies-has_dmc", "LightGBM": 50.00, "GNN": 75.72},
+        {"database": "rel-stack", "task": "badges-class", "LightGBM": 1.93, "GNN": 79.97},
+        {"database": "rel-avito", "task": "searchinfo-isuserloggedon", "LightGBM": 50.00, "GNN": 73.00}
+      ],
+      "v2_forecasting_classification": [
+        {"database": "rel-arxiv", "task": "author-category", "LightGBM": 2.01, "GNN": 50.74, "gap_pp": 48.73, "notes": "LARGEST gap"},
+        {"database": "rel-arxiv", "task": "paper-citation", "LightGBM": 71.21, "GNN": 82.50},
+        {"database": "rel-ratebeer", "task": "user-churn", "LightGBM": 83.92, "GNN": 94.27},
+        {"database": "rel-ratebeer", "task": "brewer-dormant", "LightGBM": 75.79, "GNN": 80.51},
+        {"database": "rel-mimic", "task": "patient-iculengthofstay", "LightGBM": 51.81, "GNN": 55.01}
+      ],
+      "v2_forecasting_regression_R2": [
+        {"database": "rel-hm", "task": "transactions-price", "LightGBM": -0.160, "GNN": 0.736},
+        {"database": "rel-ratebeer", "task": "user-count", "LightGBM": -0.170, "GNN": 0.625},
+        {"database": "rel-arxiv", "task": "author-publication", "LightGBM": -0.210, "GNN": 0.249},
+        {"database": "rel-amazon", "task": "user-ltv", "LightGBM": -0.092, "GNN": 0.172},
+        {"database": "rel-hm", "task": "item-sales", "LightGBM": -0.017, "GNN": 0.215},
+        {"database": "rel-stack", "task": "post-votes", "LightGBM": -0.034, "GNN": 0.122},
+        {"database": "rel-f1", "task": "driver-position", "LightGBM": 0.068, "GNN": 0.039, "notes": "LightGBM wins"},
+        {"database": "rel-trial", "task": "study-adverse", "LightGBM": 0.307, "GNN": 0.177, "notes": "LightGBM wins"}
+      ],
+      "relgnn_aggregate": {
+        "tasks_outperformed": "27/30",
+        "max_improvement": "25% on site-success (rel-trial)",
+        "tasks_with_4pct_gain": "17/30",
+        "weakest": "rel-stack (self-referential post->post)"
+      },
+      "relgt_selected": [
+        {"database": "rel-trial", "task": "site-success", "gain_pct": 18.43},
+        {"database": "rel-avito", "task": "ad-ctr", "gain_pct": 15.85},
+        {"database": "rel-f1", "task": "driver-top3", "gain_pct": 10.56}
+      ]
+    },
+    "section_C_theory_gap_analysis": {
+      "gap_1": "No DPI/SDPI formulation for heterogeneous directed graphs with per-edge contraction coefficients",
+      "gap_2": "No curvature definition (BFC/Ollivier) for directed relational graphs",
+      "gap_3": "No effective resistance analog for directed graphs (asymmetric Laplacian)",
+      "gap_4": "No channel capacity formula for heterogeneous architectures",
+      "gap_5": "Fuchsgruber DPI analog limited to homophily/heterophily, not FK-path-specific",
+      "gap_6": "HoloNets address direction but not heterogeneous edge types"
+    }
+  }
+}

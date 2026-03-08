@@ -1,0 +1,13 @@
+{
+  "id": "data_id2_it1__opus",
+  "type": "code",
+  "title": "RelBench Schema-Level DCD Features & Difficulty Labels Dataset",
+  "summary": "Demo notebook computing Directed Compression Depth (DCD) and schema-level graph features for RelBench relational databases, then combining them with published GNN benchmark scores to create difficulty labels. Covers 30 tasks across 7 databases (rel-amazon, rel-avito, rel-event, rel-f1, rel-hm, rel-stack, rel-trial). Features include DCD, FK cardinality stats, spectral gap, Ollivier-Ricci curvature, and bridge/hub counts. Tests whether DCD predicts relational learning difficulty better than undirected metrics. Mini data file contains curated examples with input features, benchmark scores, and difficulty gap labels.",
+  "original_path": "/ai-inventor/aii_pipeline/runs/run__20260308_205629/3_invention_loop/iter_1/gen_art/data_id2_it1__opus",
+  "demo_path": "/ai-inventor/aii_pipeline/runs/run__20260308_205629/4_gen_paper_repo/data_id2_it1__opus",
+  "out_expected_files": {
+    "notebook": "code_demo.ipynb",
+    "mini_data_file": "mini_demo_data.json"
+  },
+  "notebook_path": "/ai-inventor/aii_pipeline/runs/run__20260308_205629/4_gen_paper_repo/data_id2_it1__opus/data_code_demo.ipynb"
+}
